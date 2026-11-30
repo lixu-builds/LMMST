@@ -90,7 +90,8 @@ class MdGenerator(BaseConfig):
         meta = self.parse_meta(raw.iloc[0, 0]) if header_idx > 0 else {}
         df = raw.iloc[header_idx + 1:].reset_index(drop=True)
         df.columns = [str(c) for c in raw.iloc[header_idx]]
-        df.rename(columns=self.legacy_column_map(), inplace=True)
+        df = df.rename(columns=self.legacy_column_map())
+
         return df, meta
 
     def legacy_column_map(self) -> dict:
@@ -283,10 +284,6 @@ class MdGenerator(BaseConfig):
         return md_content
 
     def run(self, total_nums):
-        # 保存为Markdown结果，多次测试分别保存
-        self.merge_run(total_nums)
-
-    def merge_run(self, total_nums):
         """汇总多次压力测试结果并生成 Markdown 报告"""
         now = datetime.now()
         md_dir = os.path.join(self.base_path, 'results', 'mdfiles',
@@ -378,7 +375,7 @@ if __name__ == '__main__':
     target = 'test'            # 目标配置(configs/envs/{target}.env)
     model_abbr = 'Q2.5Ins0.5B'   # 模型缩写，需与 results/outputs 下的目录名一致
     is_report = True             # True: 正式报告(3行核心指标)；False: 完整技术明细(7行)
-    test_times = 1               # 汇总最近 N 次压测的结果
+    test_times = 2               # 汇总最近 N 次压测的结果
     run_stress = False           # True: 先跑压测再生成报告；False: 仅用已有结果生成报告
 
     if run_stress:

@@ -259,6 +259,7 @@ class OpenAIStressTester(BaseConfig):
 
         except Exception as e:
             status_code = getattr(e, 'status_code', None)
+            cause = e.__cause__
             error_info = {
                 'type': type(e).__name__,
                 'message': str(e),
@@ -271,9 +272,16 @@ class OpenAIStressTester(BaseConfig):
             print(f"   测试类型: {self.type_configs[test_type]['log']}")
             print(f"   模型: {self.MODEL_NAME}")
             print(f"   异常类型: {type(e).__name__}")
+            
+            # 无 HTTP 状态码 = 请求未到达服务端，问题在配置/连接层
             if status_code is not None:
-                # 明确一下这个判定的作用，应该是便于直接确认网络问题
                 print(f"   HTTP状态码: {status_code}")
+            else:
+                print("   HTTP状态码: 无（请求未到达服务端，检查 URL / API_KEY / 网络）")
+
+            # 添加底层报错原因提示
+            if cause is not None:
+                print(f"   __cause__: {type(cause).__name__}: {cause}")
             print(f"{'='*60}\n")
 
             return error_info
