@@ -2,6 +2,7 @@ import os
 import re
 import glob
 import asyncio
+import argparse
 from datetime import date, datetime
 
 import numpy as np
@@ -370,21 +371,40 @@ class MdGenerator(BaseConfig):
         return f"{min_formatted}-{max_formatted}" if min_formatted != max_formatted else min_formatted
 
 
+def parse_bool(value):
+    if str(value).lower() in ('true', '1', 'yes'):
+        return True
+    if str(value).lower() in ('false', '0', 'no'):
+        return False
+    raise argparse.ArgumentTypeError(f'布尔值应为 True/False，收到: {value}')
+
+
 if __name__ == '__main__':
-    # —— 运行参数 ——
-    target = 'test'            # 目标配置(configs/envs/{target}.env)
-    model_abbr = 'Q2.5Ins0.5B'   # 模型缩写，需与 results/outputs 下的目录名一致
-    is_report = True             # True: 正式报告(3行核心指标)；False: 完整技术明细(7行)
-    test_times = 2               # 汇总最近 N 次压测的结果
-    run_stress = False           # True: 先跑压测再生成报告；False: 仅用已有结果生成报告
+    parser = argparse.ArgumentParser(description='汇总压力测试结果生成 Markdown 报告')
+    parser.add_argument('--target', default='test', help='目标配置(configs/envs/{target}.env)')
+    parser.add_argument('--model_abbr', default='Q2.5Ins0.5B', help='模型缩写')
+    parser.add_argument('--test_times', type=int, default=2, help='汇总最近 N 次压测的结果')
+    parser.add_argument('--is_report', type=parse_bool, default=True,
+                        help='True: 正式报告(3行核心指标)；False: 完整技术明细(7行)')
+    parser.add_argument('--run_stress', action='store_true',
+                        help='先跑压测再生成报告；默认仅用已有结果生成报告')
+    parser.add_argument('--concurrencies', type=int, nargs='+', default=[50, 100, 150, 200, 250],
+                        help='并发数列表，空格分隔，需与压测端一致')
+    args = parser.parse_args()
+
+    target = args.target
+    model_abbr = args.model_abbr
+    is_report = args.is_report
+    test_times = args.test_times
+    run_stress = args.run_stress
 
     if run_stress:
         tester = OpenAIStressTester(target, model_abbr)
-        # 测试类型/并发数默认取自 configs/json/test_type.json 与 BaseConfig，
-        # 如需临时缩减范围，取消下面注释并修改:
+        # 测试类型默认取自 configs/json/test_type.json；如需临时缩减范围，取消下面注释并修改:
         # tester.type_configs = {'short_in_short_out': {'log': '短输入短输出', 'max_tokens_num': 20}}
-        # tester.concurrencies = [50]
+        tester.concurrencies = args.concurrencies
         asyncio.run(tester.run(test_times))
 
     generator = MdGenerator(target, is_report=is_report, model_abbr=model_abbr)
+    generator.concurrencies = args.concurrencies
     generator.run(test_times)

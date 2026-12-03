@@ -15,6 +15,7 @@ import os
 import time
 import json
 import asyncio
+import argparse
 
 import numpy as np
 import pandas as pd
@@ -567,17 +568,18 @@ class OpenAIStressTester(BaseConfig):
 
 
 if __name__ == '__main__':
-    target = 'test'
-    model_abbr = 'Q2.5Ins0.5B'
+    parser = argparse.ArgumentParser(description='大模型推理服务压力测试')
+    parser.add_argument('--target', default='test', help='目标配置(configs/envs/{target}.env)')
+    parser.add_argument('--model_abbr', default='Q2.5Ins0.5B', help='模型缩写')
+    parser.add_argument('--test_times', type=int, default=2, help='重复压测轮次')
+    parser.add_argument('--concurrencies', type=int, nargs='+', default=[50, 100, 150, 200, 250],
+                        help='并发数列表，空格分隔')
+    args = parser.parse_args()
 
-    wm_tp = 'short_in_short_out'
-    test_times = 2
+    target = args.target
+    model_abbr = args.model_abbr
+    test_times = args.test_times
+
     tester = OpenAIStressTester(target, model_abbr)
-    tester.concurrencies = [
-        50,
-        100,
-        150, 
-        200, 
-        250
-    ]
+    tester.concurrencies = args.concurrencies
     asyncio.run(tester.run(test_times))
