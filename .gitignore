@@ -5,16 +5,10 @@ __pycache__/
 venv/
 *.log
 
-
 buckups/
-
-
 learning/
 report/
-configs/
 .vscode/
-.env
-*.env
 
 
 *.bin
